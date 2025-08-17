@@ -1,0 +1,10 @@
+{
+  "watch": ["src/api"],
+  "ext": "ts,mts,js,json",
+  "ignore": ["src/api/dist/*"],
+  "exec": "tsx src/api/server.ts",
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "delay": 1000
+}
