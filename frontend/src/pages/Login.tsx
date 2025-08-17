@@ -21,14 +21,14 @@ export default function Login() {
     setError('')
     setLoading(true)
 
-    try {
-      await signIn(email, password)
-      navigate(from, { replace: true })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sign in')
-    } finally {
+    const { error } = await signIn(email, password)
+    if (error) {
+      setError(error)
       setLoading(false)
+      return
     }
+    navigate(from, { replace: true })
+    setLoading(false)
   }
 
   return (

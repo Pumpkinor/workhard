@@ -15,7 +15,11 @@ const app: Application = express();
 
 // CORS configuration
 const corsOptions = {
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  origin: [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'https://your-frontend-domain.vercel.app'
+  ],
   credentials: true,
   optionsSuccessStatus: 200
 };

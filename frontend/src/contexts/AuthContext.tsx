@@ -1,12 +1,12 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { supabase } from '../lib/supabase'
-import type { User } from '@supabase/supabase-js'
+import { authApi } from '../utils/api'
+import type { User } from '../types/user'  // 假设您有User类型定义
 
 interface AuthContextType {
   user: User | null
   loading: boolean
-  signIn: (email: string, password: string) => Promise<{ error: any }>
-  signUp: (email: string, password: string) => Promise<{ error: any }>
+  signIn: (email: string, password: string) => Promise<{ error?: string }>
+  signUp: (email: string, password: string, name?: string) => Promise<{ error?: string }>
   signOut: () => Promise<void>
 }
 
@@ -17,41 +17,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
+    // 检查本地存储的token
+    const token = localStorage.getItem('auth-token')
+    if (token) {
+      // 验证token并获取用户信息
+      authApi.getProfile()
+        .then((response) => {
+          if (response.success) {
+            setUser(response.data)
+          }
+        })
+        .catch(() => {
+          localStorage.removeItem('auth-token')
+        })
+        .finally(() => setLoading(false))
+    } else {
       setLoading(false)
-    })
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setUser(session?.user ?? null)
-        setLoading(false)
-      }
-    )
-
-    return () => subscription.unsubscribe()
+    }
   }, [])
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-    return { error }
+    try {
+      const response = await authApi.login(email, password)
+      if (response.success && response.token) {
+        localStorage.setItem('auth-token', response.token)
+        setUser(response.user)
+        return { error: undefined }
+      }
+      return { error: response.message || '登录失败' }
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : '登录失败' }
+    }
   }
 
-  const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-    })
-    return { error }
+  const signUp = async (email: string, password: string, name?: string) => {
+    try {
+      const response = await authApi.register(email, password, name)
+      if (response.success && response.token) {
+        localStorage.setItem('auth-token', response.token)
+        setUser(response.user)
+        return { error: undefined }
+      }
+      return { error: response.message || '注册失败' }
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : '注册失败' }
+    }
   }
 
   const signOut = async () => {
-    await supabase.auth.signOut()
+    await authApi.logout()
+    localStorage.removeItem('auth-token')
+    setUser(null)
   }
 
   const value = {
